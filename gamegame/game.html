@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoSorter - The Trash Collecting Game</title>
+    <style>
+        :root {
+            --organic: #2ecc71;
+            --anorganic: #f1c40f;
+            --residue: #e84393;
+            --food: #e74c3c;
+            --warning: #f39c12;
+            --ui-blue: #0f172a;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Poppins', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            
+            /* Background configuration based on your provided school image */
+            background: linear-gradient(rgba(15, 23, 42, 0.7), rgba(15, 23, 42, 0.85)), 
+                        url('1684135144-page.jpg') no-repeat center center;
+            background-size: cover;
+        }
+
+        /* Screens overlays */
+        #menu-screen, #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Stylized Logo Text at Top of Screens */
+        .game-logo-text {
+            font-size: 5rem;
+            font-weight: 800;
+            letter-spacing: -2px;
+            margin-bottom: 20px;
+            text-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            background: linear-gradient(135deg, #2ecc71, #ff9f1c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            position: relative;
+        }
+
+        .game-logo-text::after {
+            content: "";
+            position: absolute;
+            bottom: -15px;
+            left: 15%;
+            width: 70%;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        }
+
+        h1 {
+            font-size: 4rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            background: linear-gradient(135deg, #2ecc71, #ff9f1c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            margin-bottom: 40px; 
+            color: #cbd5e1; 
+            font-size: 1.1rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        /* Buttons & Interactions */
+        .btn {
+            padding: 14px 40px;
+            font-size: 1.1rem;
+            margin: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 700;
+            letter-spacing: 1px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+        }
+
+        .btn-easy { background: linear-gradient(135deg, #10b981, #059669); }
+        .btn-easy:hover { box-shadow: 0 0 20px rgba(16, 185, 129, 0.4); }
+        .btn-medium { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .btn-medium:hover { box-shadow: 0 0 20px rgba(245, 158, 11, 0.4); }
+        .btn-hard { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .btn-hard:hover { box-shadow: 0 0 20px rgba(239, 68, 68, 0.4); }
+        .btn-restart { background: linear-gradient(135deg, #8b5cf6, #6d28d9); border: none; }
+
+        /* Sleek Dashboard with updated Layout structure based on image_2.png */
+        #dashboard {
+            width: 45%;
+            min-width: 400px;
+            max-width: 600px;
+            margin-top: 20px;
+            padding: 12px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.07);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            z-index: 5;
+        }
+
+        /* Logo text also present in dashboard but smaller */
+        #dash-logo {
+            font-size: 1.6rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #2ecc71, #ff9f1c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+            margin-right: auto;
+        }
+
+        .stat-box {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: rgba(255,255,255,0.8);
+            letter-spacing: 1px;
+            margin-left: 20px;
+        }
+        
+        .stat-box span {
+            font-weight: 800;
+            font-size: 1.1rem;
+            color: #fff;
+            margin-left: 8px;
+        }
+
+        /* Play Area Container */
+        #game-space-wrapper {
+            position: relative;
+            width: 100%;
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Restricted Drop Zone Area with Neon White Borders */
+        #game-space {
+            position: relative;
+            width: 60%;
+            height: 100%;
+            border-left: 4px solid rgba(255, 255, 255, 0.9);
+            border-right: 4px solid rgba(255, 255, 255, 0.9);
+            box-shadow: -8px 0 20px rgba(255, 255, 255, 0.08), 
+                        8px 0 20px rgba(255, 255, 255, 0.08);
+            background: rgba(15, 23, 42, 0.15);
+        }
+
+        /* Warning system sign */
+        #danger-warning {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5rem;
+            background: rgba(243, 156, 18, 0.15);
+            padding: 20px 35px;
+            border-radius: 30px;
+            border: 2px solid var(--warning);
+            box-shadow: 0 0 30px rgba(243, 156, 18, 0.3);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 1;
+            transition: opacity 0.2s ease;
+            animation: pulseWarning 1s infinite alternate paused;
+        }
+
+        @keyframes pulseWarning {
+            0% { transform: translate(-50%, -50%) scale(0.95); box-shadow: 0 0 20px rgba(243, 156, 18, 0.2); }
+            100% { transform: translate(-50%, -50%) scale(1.05); box-shadow: 0 0 40px rgba(243, 156, 18, 0.5); }
+        }
+
+        /* Items style adjustments */
+        .trash-item {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.95);
+            color: #0f172a;
+            border-radius: 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-align: center;
+            cursor: grab;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            border: 4px solid #fff;
+            transition: transform 0.05s ease, box-shadow 0.05s ease;
+            touch-action: none;
+            padding: 8px;
+            line-height: 1.2;
+            z-index: 3;
+        }
+
+        .trash-item:active {
+            cursor: grabbing;
+            transform: scale(1.1);
+        }
+
+        /* Bins System Base Container Style based on image_2.png colored frames */
+        #bins-container {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            padding: 25px 35px 35px 35px;
+            z-index: 2;
+        }
+
+        .bin {
+            height: 130px;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(4px);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .bin-organic { border: 3px solid var(--organic); color: var(--organic); }
+        .bin-anorganic { border: 3px solid var(--anorganic); color: var(--anorganic); }
+        .bin-residue { border: 3px solid var(--residue); color: var(--residue); }
+        .bin-food { border: 3px solid var(--food); color: var(--food); }
+
+        .bin.drag-over {
+            transform: scale(1.03);
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .bin-organic.drag-over { box-shadow: 0 0 25px rgba(46, 204, 113, 0.4); }
+        .bin-anorganic.drag-over { box-shadow: 0 0 25px rgba(241, 196, 15, 0.4); }
+        .bin-residue.drag-over { box-shadow: 0 0 25px rgba(232, 67, 147, 0.4); }
+        .bin-food.drag-over { box-shadow: 0 0 25px rgba(231, 76, 60, 0.4); }
+
+        /* Floating Score UI Indicator */
+        .floating-score {
+            position: absolute;
+            font-weight: 800;
+            font-size: 2.2rem;
+            animation: floatUp 0.7s forwards cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+            z-index: 6;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 0; transform: translateY(20px) scale(0.8); }
+            25% { opacity: 1; transform: translateY(0) scale(1.1); }
+            100% { opacity: 0; transform: translateY(-60px) scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main Menu Screen with EcoSorter Logo -->
+    <div id="menu-screen">
+        <div class="game-logo-text">EcoSorter</div>
+        <p class="subtitle">Drag items into the correct lane before they hit the field yard!</p>
+        <button class="btn btn-easy" onclick="startGame('easy')">EASY MODE</button>
+        <button class="btn btn-medium" onclick="startGame('medium')">MEDIUM MODE</button>
+        <button class="btn btn-hard" onclick="startGame('hard')">HARD MODE</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="game-over-screen" style="display: none;">
+        <h1 style="background: linear-gradient(135deg, #ef4444, #f59e0b);">Game Over</h1>
+        <p id="final-score-text" class="subtitle" style="font-size: 1.4rem; margin-bottom: 25px;"></p>
+        <button class="btn btn-restart" onclick="showMenu()">Main Menu</button>
+    </div>
+
+    <!-- Layout Game Dashboard Structure matching image specifications but with Logo header -->
+    <div id="dashboard">
+        <div id="dash-logo">EcoSorter</div>
+        <div class="stat-box">SCORE <span id="score">0</span></div>
+        <div class="stat-box">MODE <span id="current-mode">-</span></div>
+    </div>
+
+    <!-- Game Track Space Center Wrapper -->
+    <div id="game-space-wrapper">
+        <div id="game-space">
+            <!-- Alert Sign Element -->
+            <div id="danger-warning">⚠️</div>
+        </div>
+    </div>
+
+    <!-- Drop Bins UI Row Grid Footers -->
+    <div id="bins-container">
+        <div class="bin bin-organic" data-type="organic">ORGANIC</div>
+        <div class="bin bin-anorganic" data-type="anorganic">AN-ORGANIC</div>
+        <div class="bin bin-residue" data-type="residue">RESIDUE</div>
+        <div class="bin bin-food" data-type="food">FOOD WASTE</div>
+    </div>
+
+    <script>
+        const gameSpace = document.getElementById('game-space');
+        const scoreDisplay = document.getElementById('score');
+        const modeDisplay = document.getElementById('current-mode');
+        const menuScreen = document.getElementById('menu-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const finalScoreText = document.getElementById('final-score-text');
+        const dangerWarning = document.getElementById('danger-warning');
+
+        let score = 0;
+        let gameInterval;
+        let gameActive = false;
+        let activeFellers = [];
+        let config = { speed: 1.5, spawnRate: 2000 };
+
+        const trashPool = [
+            { name: "🍎<br>Apple Core", type: "food" },
+            { name: "🍕<br>Old Pizza", type: "food" },
+            { name: "🍌<br>Banana Peel", type: "food" },
+            { name: "🍂<br>Dry Leaves", type: "organic" },
+            { name: "🪵<br>Tree Twig", type: "organic" },
+            { name: "🥚<br>Egg Shell", type: "organic" },
+            { name: "🍾<br>Plastic Bottle", type: "anorganic" },
+            { name: "🥫<br>Soda Can", type: "anorganic" },
+            { name: "📦<br>Cardboard", type: "anorganic" },
+            { name: "🪞<br>Broken Glass", type: "residue" },
+            { name: "🍗<br>Bad Chicken", type: "food" }
+        ];
+
+        function startGame(mode) {
+            menuScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            score = 0;
+            scoreDisplay.textContent = score;
+            modeDisplay.textContent = mode;
+            gameActive = true;
+            activeFellers = [];
+
+            if (mode === 'easy') {
+                config.speed = 1.4;
+                config.spawnRate = 2300;
+                modeDisplay.style.color = '#10b981';
+            } else if (mode === 'medium') {
+                config.speed = 2.5;
+                config.spawnRate = 1600;
+                modeDisplay.style.color = '#f59e0b';
+            } else if (mode === 'hard') {
+                config.speed = 4.0;
+                config.spawnRate = 1000;
+                modeDisplay.style.color = '#ef4444';
+            }
+
+            gameInterval = setInterval(spawnTrash, config.spawnRate);
+            requestAnimationFrame(trackDangerWarningStatus);
+        }
+
+        function spawnTrash() {
+            if (!gameActive) return;
+
+            const randomTrash = trashPool[Math.floor(Math.random() * trashPool.length)];
+            const trashEl = document.createElement('div');
+            trashEl.className = 'trash-item';
+            trashEl.innerHTML = randomTrash.name;
+            trashEl.dataset.type = randomTrash.type;
+
+            let themeColor = '#fff';
+            if(randomTrash.type === 'organic') themeColor = 'var(--organic)';
+            if(randomTrash.type === 'anorganic') themeColor = 'var(--anorganic)';
+            if(randomTrash.type === 'residue') themeColor = 'var(--residue)';
+            if(randomTrash.type === 'food') themeColor = 'var(--food)';
+            trashEl.style.borderColor = themeColor;
+
+            // Restrict bounds strictly inside the container track frame widths based on image_2.png
+            const spaceWidth = gameSpace.clientWidth;
+            const randomX = Math.random() * (spaceWidth - 90);
+            trashEl.style.left = `${randomX}px`;
+            trashEl.style.top = `-90px`;
+
+            gameSpace.appendChild(trashEl);
+            setupDragAndDrop(trashEl);
+
+            let trackerObj = { element: trashEl, top: -90 };
+            activeFellers.push(trackerObj);
+
+            function fall() {
+                if (!gameActive || !trashEl.parentNode) {
+                    removeFellerInstance(trashEl);
+                    return;
+                }
+
+                if (!trashEl.classList.contains('dragging')) {
+                    trackerObj.top += config.speed;
+                    trashEl.style.top = `${trackerObj.top}px`;
+                } else {
+                    trackerObj.top = trashEl.offsetTop;
+                }
+
+                if (trackerObj.top > gameSpace.clientHeight) {
+                    updateScore(-100, trashEl.offsetLeft + 40, gameSpace.clientHeight - 20);
+                    removeFellerInstance(trashEl);
+                    trashEl.remove();
+                } else {
+                    requestAnimationFrame(fall);
+                }
+            }
+            requestAnimationFrame(fall);
+        }
+
+        function removeFellerInstance(el) {
+            activeFellers = activeFellers.filter(item => item.element !== el);
+        }
+
+        // Monitoring Loop checking proximity ranges to flash Warning overlays
+        function trackDangerWarningStatus() {
+            if (!gameActive) {
+                dangerWarning.style.opacity = 0;
+                return;
+            }
+
+            let triggeredDanger = false;
+            const limitTriggerHeight = gameSpace.clientHeight * 0.70; // 70% down trigger rule threshold
+
+            for (let i = 0; i < activeFellers.length; i++) {
+                if (activeFellers[i].top >= limitTriggerHeight && !activeFellers[i].element.classList.contains('dragging')) {
+                    triggeredDanger = true;
+                    break;
+                }
+            }
+
+            if (triggeredDanger) {
+                dangerWarning.style.opacity = 1;
+                dangerWarning.style.animationPlayState = 'running';
+            } else {
+                dangerWarning.style.opacity = 0;
+                dangerWarning.style.animationPlayState = 'paused';
+            }
+
+            requestAnimationFrame(trackDangerWarningStatus);
+        }
+
+        function setupDragAndDrop(element) {
+            let active = false;
+            let currentX, currentY, initialX, initialY;
+            let xOffset = 0, yOffset = 0;
+            const bins = document.querySelectorAll('.bin');
+
+            element.addEventListener('mousedown', dragStart);
+            element.addEventListener('touchstart', dragStart, { passive: false });
+
+            function dragStart(e) {
+                element.classList.add('dragging');
+                let clientX = e.type === "touchstart" ? e.touches[0].clientX : e.clientX;
+                let clientY = e.type === "touchstart" ? e.touches[0].clientY : e.clientY;
+                
+                initialX = clientX - xOffset;
+                initialY = clientY - yOffset;
+                active = true;
+
+                document.addEventListener('mousemove', drag);
+                document.addEventListener('touchmove', drag, { passive: false });
+                document.addEventListener('mouseup', dragEnd);
+                document.addEventListener('touchend', dragEnd);
+            }
+
+            function drag(e) {
+                if (!active) return;
+                e.preventDefault();
+                let clientX = e.type === "touchmove" ? e.touches[0].clientX : e.clientX;
+                let clientY = e.type === "touchmove" ? e.touches[0].clientY : e.clientY;
+
+                currentX = clientX - initialX;
+                currentY = clientY - initialY;
+                xOffset = currentX;
+                yOffset = currentY;
+
+                element.style.transform = `translate3d(${currentX}px, ${currentY}px, 0)`;
+
+                const rect = element.getBoundingClientRect();
+                const elemX = rect.left + rect.width / 2;
+                const elemY = rect.top + rect.height / 2;
+
+                bins.forEach(bin => {
+                    const binRect = bin.getBoundingClientRect();
+                    if (elemX >= binRect.left && elemX <= binRect.right &&
+                        elemY >= binRect.top && elemY <= binRect.bottom) {
+                        bin.classList.add('drag-over');
+                    } else {
+                        bin.classList.remove('drag-over');
+                    }
+                });
+            }
+
+            function dragEnd(e) {
+                active = false;
+                element.classList.remove('dragging');
+                
+                document.removeEventListener('mousemove', drag);
+                document.removeEventListener('touchmove', drag);
+                document.removeEventListener('mouseup', dragEnd);
+                document.removeEventListener('touchend', dragEnd);
+
+                const rect = element.getBoundingClientRect();
+                const elemX = rect.left + rect.width / 2;
+                const elemY = rect.top + rect.height / 2;
+
+                let droppedInBin = false;
+
+                bins.forEach(bin => {
+                    bin.classList.remove('drag-over');
+                    const binRect = bin.getBoundingClientRect();
+                    if (elemX >= binRect.left && elemX <= binRect.right &&
+                        elemY >= binRect.top && elemY <= binRect.bottom) {
+                        
+                        droppedInBin = true;
+                        if (bin.dataset.type === element.dataset.type) {
+                            updateScore(100, elemX - gameSpace.getBoundingClientRect().left, rect.top - gameSpace.getBoundingClientRect().top);
+                        } else {
+                            updateScore(-50, elemX - gameSpace.getBoundingClientRect().left, rect.top - gameSpace.getBoundingClientRect().top);
+                        }
+                        removeFellerInstance(element);
+                        element.remove();
+                    }
+                });
+
+                if (!droppedInBin) {
+                    element.style.transform = `none`;
+                    let topOffset = rect.top - gameSpace.getBoundingClientRect().top;
+                    element.style.top = `${topOffset}px`;
+                    xOffset = 0;
+                    yOffset = 0;
+                }
+            }
+        }
+
+        function updateScore(points, x, y) {
+            score += points;
+            scoreDisplay.textContent = score;
+
+            const feedback = document.createElement('div');
+            feedback.className = 'floating-score';
+            feedback.style.left = `${x}px`;
+            feedback.style.top = `${y}px`;
+            
+            if (points > 0) {
+                feedback.textContent = `+${points}`;
+                feedback.style.color = 'var(--organic)';
+            } else {
+                feedback.textContent = `${points}`;
+                feedback.style.color = 'var(--food)';
+            }
+
+            gameSpace.appendChild(feedback);
+            setTimeout(() => feedback.remove(), 700);
+
+            if (score < -300) {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            gameActive = false;
+            clearInterval(gameInterval);
+            document.querySelectorAll('.trash-item').forEach(item => item.remove());
+            activeFellers = [];
+            
+            finalScoreText.innerHTML = `Final EcoRun Score:<br><b style="color:#ff9f1c; font-size:2rem;">${score}</b> points`;
+            gameOverScreen.style.display = 'flex';
+        }
+
+        function showMenu() {
+            gameOverScreen.style.display = 'none';
+            menuScreen.style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
